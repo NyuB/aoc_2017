@@ -1,0 +1,133 @@
+const std = @import("std");
+const builtin = @import("builtin");
+const Io = std.Io;
+const String = []const u8;
+
+const aoc = @import("aoc");
+
+const Error = error{
+    MissingArgument,
+    MissingInputFile,
+    InvalidDay,
+    InvalidYear,
+    InvalidPart,
+    InputTooLarge,
+};
+
+const Part = enum {
+    One,
+    Two,
+    fn parse(part: String) ?Part {
+        if (std.mem.eql(u8, part, "One") or std.mem.eql(u8, part, "one")) {
+            return .One;
+        } else if (std.mem.eql(u8, part, "Two") or std.mem.eql(u8, part, "two")) {
+            return .Two;
+        } else return null;
+    }
+};
+
+pub fn main(init: std.process.Init) !void {
+    const io = init.io;
+    var stdout_buffer: [1024]u8 = undefined;
+    var stdout_file_writer: Io.File.Writer = .init(.stdout(), io, &stdout_buffer);
+    const stdout_writer = &stdout_file_writer.interface;
+
+    var stderr_buffer: [1024]u8 = undefined;
+    var stderr_file_writer: Io.File.Writer = .init(.stderr(), io, &stderr_buffer);
+    const stderr_writer = &stderr_file_writer.interface;
+
+    var inputBuffer: [4096]u8 = undefined; // TODO parameterize via CLI to handle all inputs size
+    var readBuffer: [512]u8 = undefined;
+
+    // Accessing command line arguments:
+    var args = if (builtin.os.tag == .windows) try init.minimal.args.iterateAllocator(init.arena.allocator()) else init.minimal.args.iterate();
+    defer {
+        if (builtin.os.tag == .windows) args.deinit();
+    }
+    var err: ?Error = null;
+    _ = args.next() orelse return Error.MissingArgument; // skip program name
+    if (args.next()) |year| {
+        if (args.next()) |day| {
+            if (std.mem.eql(u8, year, "2017")) {
+                if (std.mem.eql(u8, day, "01")) {
+                    const part = if (args.next()) |part| blk: {
+                        break :blk Part.parse(part) orelse return Error.InvalidPart;
+                    } else return Error.MissingArgument;
+
+                    const filename = args.next() orelse "inputs/2017/01.txt";
+                    var file = try std.Io.Dir.cwd().openFile(io, filename, .{ .mode = .read_only });
+                    defer file.close(io);
+
+                    var inputReader: std.Io.File.Reader = file.reader(io, &readBuffer);
+                    const inputLength = try inputReader.interface.readSliceShort(&inputBuffer);
+                    if (!inputReader.atEnd()) {
+                        return Error.InputTooLarge;
+                    }
+                    const line: aoc.aoc_2017_01.String = inputBuffer[0..inputLength];
+
+                    const result = if (part == .One) try aoc.aoc_2017_01.solvePartOne(line) else try aoc.aoc_2017_01.solvePartTwo(line);
+                    try stdout_writer.print("{d}\n", .{result});
+                } else {
+                    try stderr_writer.writeAll("Invalid day\n");
+                    err = Error.InvalidDay;
+                }
+            } else {
+                try stderr_writer.print("Invalid year {s}\n", .{year});
+                err = Error.InvalidYear;
+            }
+        } else {
+            try stderr_writer.writeAll("Missing day\n");
+            err = Error.MissingArgument;
+        }
+    } else {
+        try stderr_writer.writeAll("Missing year\n");
+        err = Error.MissingArgument;
+    }
+
+    if (err) |cliError| {
+        try stderr_writer.flush();
+        return cliError;
+    }
+
+    // Don't forget to flush!
+    try stdout_writer.flush();
+}
+
+test "simple test" {
+    const gpa = std.testing.allocator;
+    var list: std.ArrayList(i32) = .empty;
+    defer list.deinit(gpa); // Try commenting this out and see if zig detects the memory leak!
+    try list.append(gpa, 42);
+    try std.testing.expectEqual(@as(i32, 42), list.pop());
+}
+
+test "fuzz example" {
+    try std.testing.fuzz({}, testOne, .{});
+}
+
+fn testOne(context: void, smith: *std.testing.Smith) !void {
+    _ = context;
+    // Try command `zig build test --fuzz -Doptimize=ReleaseFast` to see if it manages to fail this test case!
+
+    const gpa = std.testing.allocator;
+    var list: std.ArrayList(u8) = .empty;
+    defer list.deinit(gpa);
+    while (!smith.eos()) switch (smith.value(enum { add_data, dup_data })) {
+        .add_data => {
+            const slice = try list.addManyAsSlice(gpa, smith.value(u4));
+            smith.bytes(slice);
+        },
+        .dup_data => {
+            if (list.items.len == 0) continue;
+            if (list.items.len > std.math.maxInt(u32)) return error.SkipZigTest;
+            const len = smith.valueRangeAtMost(u32, 1, @min(32, list.items.len));
+            const off = smith.valueRangeAtMost(u32, 0, @intCast(list.items.len - len));
+            try list.appendSlice(gpa, list.items[off..][0..len]);
+            try std.testing.expectEqualSlices(
+                u8,
+                list.items[off..][0..len],
+                list.items[list.items.len - len ..],
+            );
+        },
+    };
+}
