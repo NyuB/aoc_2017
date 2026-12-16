@@ -85,6 +85,24 @@ pub fn main(init: std.process.Init) !void {
 
                     const result = if (part == .One) try aoc.aoc_2017_02.solvePartOne(line) else try aoc.aoc_2017_02.solvePartTwo(line);
                     try stdout_writer.print("{d}\n", .{result});
+                } else if (std.mem.eql(u8, day, "03")) {
+                    const part = if (args.next()) |part| blk: {
+                        break :blk Part.parse(part) orelse return Error.InvalidPart;
+                    } else return Error.MissingArgument;
+
+                    const filename = args.next() orelse "inputs/2017/03.txt";
+                    var file = try std.Io.Dir.cwd().openFile(io, filename, .{ .mode = .read_only });
+                    defer file.close(io);
+
+                    var inputReader: std.Io.File.Reader = file.reader(io, &readBuffer);
+                    const inputLength = try inputReader.interface.readSliceShort(&inputBuffer);
+                    if (!inputReader.atEnd()) {
+                        return Error.InputTooLarge;
+                    }
+                    const line: aoc.aoc_2017_01.String = inputBuffer[0..inputLength];
+
+                    const result = if (part == .One) try aoc.aoc_2017_03.solvePartOne(line) else try aoc.aoc_2017_03.solvePartTwo(line);
+                    try stdout_writer.print("{d}\n", .{result});
                 } else {
                     try stderr_writer.writeAll("Invalid day\n");
                     err = Error.InvalidDay;
