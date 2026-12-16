@@ -4,3 +4,7 @@ solve-2017-%-One:
 	zig build run -- 2017 $* One
 solve-2017-%-Two:
 	zig build run -- 2017 $* Two
+
+.PHONY: test
+test:
+	zig build test
