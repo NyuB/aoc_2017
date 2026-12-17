@@ -115,6 +115,19 @@ pub fn main(init: std.process.Init) !void {
             const line: aoc.aoc_2017_01.String = inputBuffer[0..inputLength];
             const result = if (part == .One) try aoc.aoc_2017_04.solvePartOne(line, &workingBuffer) else try aoc.aoc_2017_04.solvePartTwo(line, &workingBuffer);
             try stdout_writer.print("{d}\n", .{result});
+        } else if (std.mem.eql(u8, day, "05")) {
+            const filename = args.next() orelse "inputs/2017/05.txt";
+            var file = try std.Io.Dir.cwd().openFile(io, filename, .{ .mode = .read_only });
+            defer file.close(io);
+
+            var inputReader: std.Io.File.Reader = file.reader(io, &readBuffer);
+            const inputLength = try inputReader.interface.readSliceShort(&inputBuffer);
+            if (!inputReader.atEnd()) {
+                return Error.InputTooLarge;
+            }
+            const line: aoc.aoc_2017_01.String = inputBuffer[0..inputLength];
+            const result = if (part == .One) try aoc.aoc_2017_05.solvePartOne(line,&workingBuffer) else try aoc.aoc_2017_05.solvePartTwo(line, &workingBuffer);
+            try stdout_writer.print("{d}\n", .{result});
         } else {
             try stderr_writer.writeAll("Invalid day\n");
             try stderr_writer.flush();
