@@ -5,6 +5,7 @@ pub const aoc_2017_03 = @import("aoc_2017_03.zig");
 pub const aoc_2017_04 = @import("aoc_2017_04.zig");
 pub const aoc_2017_05 = @import("aoc_2017_05.zig");
 pub const aoc_2017_06 = @import("aoc_2017_06.zig");
+pub const aoc_2017_07 = @import("aoc_2017_07.zig");
 test {
     @import("std").testing.refAllDecls(@This());
 }
