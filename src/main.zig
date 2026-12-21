@@ -39,7 +39,7 @@ pub fn main(init: std.process.Init) !void {
     var inputBuffer: [9192 * 4]u8 = undefined; // TODO parameterize via CLI to handle all inputs size
     var readBuffer: [512]u8 = undefined;
 
-    var workingBuffer: [40_000]u8 = undefined; // Buffer passed to solvers as working memory, TODO parameterize via CLI
+    var workingBuffer: [4_000_000]u8 = undefined; // Buffer passed to solvers as working memory, TODO parameterize via CLI
 
     var args = if (builtin.os.tag == .windows) try init.minimal.args.iterateAllocator(init.arena.allocator()) else init.minimal.args.iterate();
     defer {
@@ -126,7 +126,20 @@ pub fn main(init: std.process.Init) !void {
                 return Error.InputTooLarge;
             }
             const line: aoc.aoc_2017_01.String = inputBuffer[0..inputLength];
-            const result = if (part == .One) try aoc.aoc_2017_05.solvePartOne(line,&workingBuffer) else try aoc.aoc_2017_05.solvePartTwo(line, &workingBuffer);
+            const result = if (part == .One) try aoc.aoc_2017_05.solvePartOne(line, &workingBuffer) else try aoc.aoc_2017_05.solvePartTwo(line, &workingBuffer);
+            try stdout_writer.print("{d}\n", .{result});
+        } else if (std.mem.eql(u8, day, "06")) {
+            const filename = args.next() orelse "inputs/2017/06.txt";
+            var file = try std.Io.Dir.cwd().openFile(io, filename, .{ .mode = .read_only });
+            defer file.close(io);
+
+            var inputReader: std.Io.File.Reader = file.reader(io, &readBuffer);
+            const inputLength = try inputReader.interface.readSliceShort(&inputBuffer);
+            if (!inputReader.atEnd()) {
+                return Error.InputTooLarge;
+            }
+            const line: aoc.aoc_2017_01.String = inputBuffer[0..inputLength];
+            const result = if (part == .One) try aoc.aoc_2017_06.solvePartOne(line, &workingBuffer) else try aoc.aoc_2017_06.solvePartTwo(line, &workingBuffer);
             try stdout_writer.print("{d}\n", .{result});
         } else {
             try stderr_writer.writeAll("Invalid day\n");
