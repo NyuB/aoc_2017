@@ -8,7 +8,8 @@ const Error = error{
 
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
-    var args = if (builtin.os.tag == .windows) try init.minimal.args.iterateAllocator(init.arena.allocator()) else init.minimal.args.iterate();
+    const gpa = init.arena.allocator();
+    var args = if (builtin.os.tag == .windows) try init.minimal.args.iterateAllocator(gpa) else init.minimal.args.iterate();
     defer {
         if (builtin.os.tag == .windows) args.deinit();
     }
@@ -17,7 +18,7 @@ pub fn main(init: std.process.Init) !void {
     const day = args.next() orelse return Error.MissingArgument;
     var fileWriter_buffer: [512]u8 = undefined;
     {
-        const solverFileName = args.next() orelse try std.fmt.allocPrint(init.arena.allocator(), "src/aoc_{s}_{s}.zig", .{ year, day });
+        const solverFileName = args.next() orelse try std.fmt.allocPrint(gpa, "src/aoc_{s}_{s}.zig", .{ year, day });
         var file = try std.Io.Dir.cwd().createFile(io, solverFileName, .{});
         defer file.close(io);
         var fileWriter = file.writer(io, &fileWriter_buffer);
@@ -42,7 +43,7 @@ pub fn main(init: std.process.Init) !void {
     }
 
     {
-        const inputFileName = args.next() orelse try std.fmt.allocPrint(init.arena.allocator(), "inputs/{s}/{s}.txt", .{ year, day });
+        const inputFileName = args.next() orelse try std.fmt.allocPrint(gpa, "inputs/{s}/{s}.txt", .{ year, day });
         var file = try std.Io.Dir.cwd().createFile(io, inputFileName, .{});
         defer file.close(io);
         var fileWriter = file.writer(io, &fileWriter_buffer);
@@ -51,7 +52,7 @@ pub fn main(init: std.process.Init) !void {
     }
 
     {
-        const rootFileName = args.next() orelse try std.fmt.allocPrint(init.arena.allocator(), "src/root.zig", .{});
+        const rootFileName = args.next() orelse try std.fmt.allocPrint(gpa, "src/root.zig", .{});
         var file = try std.Io.Dir.cwd().openFile(io, rootFileName, .{ .mode = .read_write });
         defer file.close(io);
         var fileReader_buffer: [512]u8 = undefined;
@@ -60,11 +61,11 @@ pub fn main(init: std.process.Init) !void {
         var foundAocLines = false;
         var wroteAocLine = false;
         var alreadyThere = false;
-        const aocLine = try std.fmt.allocPrint(init.arena.allocator(), "pub const aoc_{s}_{s} = @import(\"aoc_{s}_{s}.zig\");\n", .{ year, day, year, day });
-        defer init.arena.allocator().free(aocLine);
+        const aocLine = try std.fmt.allocPrint(gpa, "pub const aoc_{s}_{s} = @import(\"aoc_{s}_{s}.zig\");\n", .{ year, day, year, day });
+        defer gpa.free(aocLine);
 
         var bytesToWrite = std.ArrayList(u8).empty;
-        defer bytesToWrite.deinit(init.arena.allocator());
+        defer bytesToWrite.deinit(gpa);
 
         while (fileReader.interface.takeDelimiterInclusive('\n') catch null) |line| {
             if (std.mem.startsWith(u8, line, "pub const aoc_")) {
@@ -73,10 +74,10 @@ pub fn main(init: std.process.Init) !void {
                 }
                 foundAocLines = true;
             } else if (foundAocLines and !wroteAocLine and !alreadyThere) {
-                try bytesToWrite.appendSlice(init.arena.allocator(), aocLine);
+                try bytesToWrite.appendSlice(gpa, aocLine);
                 wroteAocLine = true;
             }
-            try bytesToWrite.appendSlice(init.arena.allocator(), line);
+            try bytesToWrite.appendSlice(gpa, line);
         }
 
         try fileWriter.interface.writeAll(bytesToWrite.items);
