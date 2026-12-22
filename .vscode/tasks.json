@@ -1,0 +1,18 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Tests",
+            "command": "make",
+            "type": "process",
+            "args": ["test"],
+            "problemMatcher": [
+                "$zig"
+            ],
+            "presentation": {
+                "reveal": "always"
+            },
+            "group": "test"
+        }
+    ]
+}
