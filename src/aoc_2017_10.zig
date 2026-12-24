@@ -1,7 +1,7 @@
 const std = @import("std");
 const String = []const u8;
 
-const Error = error{
+pub const Error = error{
     InputItemTooLarge,
     NotANumber,
     TooManyInputs,
@@ -74,7 +74,7 @@ fn denseTo128(dense: []u8) u128 {
     return res;
 }
 
-pub fn solvePartTwo(input: String) Error!u128 {
+pub fn knotHash(input: String) Error!u128 {
     var list: [256]u8 = undefined;
     fillAscending(u8, &list);
     var workBuffer: [256]u8 = undefined;
@@ -105,6 +105,10 @@ pub fn solvePartTwo(input: String) Error!u128 {
     var dense: [16]u8 = undefined;
     denseHash(&dense, &list);
     return denseTo128(&dense);
+}
+
+pub fn solvePartTwo(input: String) Error!u128 {
+    return try knotHash(input);
 }
 
 test "Example Part One" {
