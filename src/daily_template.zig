@@ -28,14 +28,20 @@ pub fn main(init: std.process.Init) !void {
             \\
             \\const Error = error {};
             \\
-            \\pub fn solvePartOne(input: String) Error!u32 {
+            \\pub fn solvePartOne(input: String, gpa: std.mem.Allocator) Error!u32 {
             \\    _ = input;
+            \\    _ = gpa;
             \\    return 0;
             \\}
             \\
-            \\pub fn solvePartTwo(input: String) Error!u32 {
+            \\pub fn solvePartTwo(input: String, gpa: std.mem.Allocator) Error!u32 {
             \\    _ = input;
+            \\    _ = gpa;
             \\    return 0;
+            \\}
+            \\
+            \\test "Example Part One" {
+            \\    try std.testing.expectEqual(0, try solvePartOne("", std.testing.allocator));
             \\}
             \\
         );
